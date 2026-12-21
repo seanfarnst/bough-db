@@ -20,6 +20,9 @@ write in the test harness.
 - Per-page FNV-1a checksums and structural validation on decode.
 - Commit protocol: write new data pages in ascending page-id order, sync,
   write the inactive meta slot, sync.
+- Lazy ordered `scan()` / `range(lower, upper)` iterators over `(key, value)`
+  pairs, plus `verify()` to walk the reachable tree and check ordering,
+  separator and balance invariants.
 - Crash tests that replay **every prefix** of the device write log and assert
   that recovery lands on a previously committed snapshot.
 
@@ -44,12 +47,24 @@ cargo test
 Library:
 
 ```rust
+use std::ops::Bound;
 use bough_db::{Db, FileDevice};
 
 let mut db = Db::open(FileDevice::open("app.db")?)?;
 db.insert(42, 4200)?;          // returns the previous value, if any
 db.commit()?;                  // durable once this returns
 assert_eq!(db.get(42)?, Some(4200));
+
+// Ordered iteration, including uncommitted working-tree changes.
+let all: Vec<(u64, u64)> = db.scan()?.collect::<Result<_, _>>()?;
+let window: Vec<(u64, u64)> = db
+    .range(Bound::Included(40), Bound::Excluded(50))?
+    .collect::<Result<_, _>>()?;
+assert_eq!(window, vec![(42, 4200)]);
+
+// Walk the reachable tree and check structural invariants.
+let report = db.verify()?;
+assert_eq!(report.entries, all.len());
 ```
 
 A small CLI example is included:
@@ -112,6 +127,8 @@ src/lib.rs          public API, Error type, re-exports
 src/page.rs         page/meta/node encoding, checksums, decode validation
 src/device.rs       BlockDevice trait, FileDevice, MemDevice + WriteOp log
 src/btree.rs        Db: copy-on-write B-tree, commit protocol, recovery
+src/scan/mod.rs     lazy ordered scan/range iterator over the working tree
+src/scan/verify.rs  reachable-tree verification and VerifyReport
 examples/demo.rs    small file-backed CLI (put/get)
 tests/crash.rs      crash-prefix, torn-meta and reopen tests
 ```
