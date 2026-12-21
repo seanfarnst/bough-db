@@ -1,0 +1,18 @@
+[package]
+name = "bough-db"
+version = "0.1.0"
+edition = "2021"
+description = "Copy-on-write B-tree storage engine with crash tests"
+license = "MIT"
+repository = "https://github.com/seanfarnst/bough-db"
+readme = "README.md"
+
+[lib]
+name = "bough_db"
+path = "src/lib.rs"
+
+[[example]]
+name = "demo"
+path = "examples/demo.rs"
+
+[dependencies]
