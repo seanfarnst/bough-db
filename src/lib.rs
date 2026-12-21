@@ -18,10 +18,12 @@
 pub mod btree;
 pub mod device;
 pub mod page;
+pub mod scan;
 
 pub use btree::Db;
 pub use device::{BlockDevice, FileDevice, MemDevice, WriteOp};
 pub use page::{Key, Meta, Node, PageId, Value, FIRST_DATA_PAGE, PAGE_SIZE};
+pub use scan::{Scan, VerifyReport};
 
 use std::fmt;
 
